@@ -86,7 +86,17 @@ try {
             }
             Send-Response $context 404 'application/json' '{"error":"Unavailable"}'
         } catch {
-            try { Send-Response $context 502 'application/json' '{"error":"Request failed"}' } catch {}
+            $code = 'request_failed'
+            $status = 502
+            try {
+                if ($_.Exception.Response) { $status = [int]$_.Exception.Response.StatusCode }
+                $detail = $_.ErrorDetails.Message | ConvertFrom-Json -ErrorAction Stop
+                if ($detail.error.code -in @('credit_balance_exhausted','insufficient_quota','invalid_api_key','rate_limit_exceeded','model_not_found')) {
+                    $code = $detail.error.code
+                } elseif ($status -eq 401) { $code = 'invalid_api_key' }
+                elseif ($status -eq 429) { $code = 'rate_limit_exceeded' }
+            } catch {}
+            try { Send-Response $context $status 'application/json; charset=utf-8' (@{error=$code} | ConvertTo-Json -Compress) } catch {}
         }
     }
 } finally { $listener.Stop(); $listener.Close() }
