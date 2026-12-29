@@ -162,6 +162,16 @@ Object.assign(ui.de,{localReady:'Assistent mit lokalem Server verbunden.',localS
 Object.assign(ui.ar,{desktopGuide:'فتح نسخة سطح المكتب',desktopSteps:'اضغط Win + D لإظهار سطح المكتب. افتح Configure Learning AI وأدخل مفتاح OpenAI API، ثم افتح Learning Dashboard AI بالنقر مرتين.',localOpen:'فتح النسخة المحلية',desktopNote:'إذا لم تفتح الصفحة، شغّل اختصار Learning Dashboard AI أولاً. تقدم النسخة المحلية محفوظ بشكل مستقل عن الموقع العام.'});
 Object.assign(ui.en,{desktopGuide:'Open the desktop version',desktopSteps:'Press Win + D to show the desktop. Open Configure Learning AI to enter your OpenAI API key, then double-click Learning Dashboard AI.',localOpen:'Open local version',desktopNote:'If the page does not open, run the Learning Dashboard AI shortcut first. Local progress is separate from the public site.'});
 Object.assign(ui.de,{desktopGuide:'Desktop-Version öffnen',desktopSteps:'Drücke Win + D für den Desktop. Öffne Configure Learning AI und gib deinen OpenAI-API-Schlüssel ein. Doppelklicke dann auf Learning Dashboard AI.',localOpen:'Lokale Version öffnen',desktopNote:'Starte zuerst die Verknüpfung Learning Dashboard AI, falls die Seite nicht öffnet. Der lokale Fortschritt wird getrennt gespeichert.'});
+Object.assign(ui.ar,{creditError:'رصيد OpenAI API غير كافٍ. راجع الفوترة في منصة OpenAI ثم حاول مجدداً.',keyError:'مفتاح OpenAI غير صالح. أعد ضبطه من Configure Learning AI.',rateError:'تم تجاوز حد الطلبات مؤقتاً. حاول بعد قليل.',modelError:'النموذج غير متاح لهذا المشروع.',billingLink:'إدارة فوترة OpenAI'});
+Object.assign(ui.en,{creditError:'Your OpenAI API balance is insufficient. Check billing and try again.',keyError:'The OpenAI key is invalid. Update it through Configure Learning AI.',rateError:'Request limit reached. Try again shortly.',modelError:'This model is unavailable for your project.',billingLink:'Manage OpenAI billing'});
+Object.assign(ui.de,{creditError:'Dein OpenAI-API-Guthaben reicht nicht aus. Prüfe die Abrechnung.',keyError:'Der OpenAI-Schlüssel ist ungültig. Aktualisiere ihn über Configure Learning AI.',rateError:'Anfragelimit erreicht. Versuche es später erneut.',modelError:'Dieses Modell ist für dein Projekt nicht verfügbar.',billingLink:'OpenAI-Abrechnung verwalten'});
+function errorText(error){
+ if(['credit_balance_exhausted','insufficient_quota'].includes(error.message))return T('creditError');
+ if(error.message==='invalid_api_key')return T('keyError');
+ if(error.message==='rate_limit_exceeded')return T('rateError');
+ if(error.message==='model_not_found')return T('modelError');
+ return T('apiError');
+}
 let backend={ready:false,youtube:false},chatMessages=[],busy=false;
 async function discoverBackend(){
  if(!['127.0.0.1','localhost'].includes(location.hostname))return;
@@ -252,7 +262,7 @@ function chatView(){
 async function aiRequest(messages,json=false){
  if(!backend.ready)throw Error('key');
  const response=await fetch('/api/ai',{method:'POST',headers:{'X-Learning-Client':'dashboard','Content-Type':'application/json'},body:JSON.stringify({messages,json})});
- if(!response.ok)throw Error('api');
+ if(!response.ok){let detail={};try{detail=await response.json()}catch{};throw Error(detail.error||'api')}
  const data=await response.json(),choice=data.choices?.[0];
  if(!choice?.message?.content||choice.finish_reason==='length')throw Error('response');
  return choice.message.content;
@@ -288,7 +298,7 @@ async function generateTrack(){
   record.id='custom_'+crypto.randomUUID().replace(/-/g,'');record.language=prefs.language;
   await findPlaylists(record);
   state.customTracks=[...customRecords(),record];refreshRegistry();save();busy=false;show(record.id);notice.textContent=T('created');
- }catch(e){notice.textContent=T(e.message==='invalid'?'invalid':'apiError')}
+ }catch(e){notice.textContent=e.message==='invalid'?T('invalid'):errorText(e)}
  finally{busy=false;if(btn.isConnected){btn.disabled=false;btn.textContent=T('generate')}}
 }
 async function sendChat(){
@@ -300,7 +310,7 @@ async function sendChat(){
  try{
   const answer=await aiRequest([{role:'system',content:'You are a helpful general-purpose assistant in a learning dashboard. Answer in the language the user uses. Be accurate and clear.'},...chatMessages]);
   chatMessages.push({role:'assistant',content:answer});
- }catch{notice.textContent=T('apiError')}
+ }catch(e){notice.textContent=errorText(e)}
  finally{busy=false;if(view==='assistant')app.innerHTML=chatView()}
 }
 function hideItem(kind,key){
