@@ -38,10 +38,20 @@ textarea{font:inherit;color:var(--text);background:var(--panel);border:1px solid
 nav{display:grid;gap:4px}
 nav button{display:flex;align-items:center;gap:10px;background:transparent;text-align:start;border-color:transparent;padding:9px 11px;white-space:nowrap}
 nav button.active{background:var(--selected);color:var(--accent);border-color:var(--line);font-weight:650}
+.navTrack>summary{display:flex;align-items:center;gap:9px;cursor:pointer;list-style:none;padding:9px 10px;border-radius:8px;line-height:1.5}
+.navTrack>summary::-webkit-details-marker{display:none}
+.navTrack.current>summary,.navTrack>summary:hover{background:var(--selected);color:var(--accent)}
+.navArrow{width:7px;height:7px;border-inline-end:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin-inline-start:auto;flex-shrink:0}
+.navTrack[open]>summary .navArrow{transform:rotate(225deg)}
+.navChildren{margin-inline-start:11px;padding-inline-start:9px;border-inline-start:1px solid var(--line);display:grid;gap:4px}
+.navStage>summary{cursor:pointer;padding:6px 4px;font-size:13px;line-height:1.5}
+.navTopics{display:grid;gap:2px;padding-inline-start:8px}
+.navChildren button{white-space:normal;font-size:12px;padding:5px 7px;line-height:1.5}
 .navicon{display:grid;place-items:center;width:22px;flex-shrink:0}.navicon svg{width:18px;height:18px}
 main{min-width:0;width:100%;max-width:1450px;margin-inline:auto;padding:18px clamp(16px,3vw,42px) 36px}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;color:var(--muted);font-size:13px}
 .settingsButton{color:var(--text);background:var(--raised)}
+.localLink{display:inline-block;padding:7px 12px;border:1px solid var(--line);border-radius:8px;text-decoration:none;background:var(--raised)}
 .hero,.stat,.card,.panel,.stage,.lesson{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
 .hero{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:clamp(16px,2.5vw,26px)}
 .hero p{color:var(--muted);margin-top:4px}
@@ -89,7 +99,7 @@ main{min-width:0;width:100%;max-width:1450px;margin-inline:auto;padding:18px cla
 .settingrow{display:grid;grid-template-columns:minmax(130px,1fr) minmax(140px,1fr);gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .settingrow:last-child{border:0}.settingrow select{width:100%}.actions{margin-top:10px}
 #notice{color:var(--accent);margin-top:10px}#notice:empty{display:none}
-@media(max-width:850px){.layout{grid-template-columns:1fr}.sidebar{position:static;height:auto;padding:12px 15px;border-inline-end:0;border-bottom:1px solid var(--line)}.brand{border:0;padding:0}.brand small,.navlabel{display:none}nav{display:flex;overflow:auto;margin-top:10px;gap:4px;padding-bottom:3px}nav button{padding:6px 9px}main{padding:15px}}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.sidebar{position:static;height:auto;padding:12px 15px;border-inline-end:0;border-bottom:1px solid var(--line)}.brand{border:0;padding:0}.brand small,.navlabel{display:none}nav{display:grid;margin-top:10px;gap:4px;padding-bottom:3px}nav button{padding:6px 9px}main{padding:15px}}
 @media(max-width:480px){.hero{align-items:flex-start;flex-direction:column;gap:10px}.progressbox{width:100%}.stats{gap:5px}.stats>div{padding:8px}.stats b{font-size:20px}.settingrow{grid-template-columns:1fr;gap:4px}.stagebody{padding:8px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
@@ -149,6 +159,9 @@ for(const lang of ['ar','en','de'])Object.assign(ui[lang],extraUi[lang]);
 Object.assign(ui.ar,{localReady:'المساعد متصل بالخادم المحلي.',localSetup:'لتشغيل AI افتح نسخة سطح المكتب المحلية واضبط مفتاح OpenAI عند التشغيل الأول.',readyTracks:'مسارات جاهزة'});
 Object.assign(ui.en,{localReady:'Assistant connected to the local server.',localSetup:'To use AI, open the local desktop shortcut and configure your OpenAI key on first launch.',readyTracks:'Ready-made tracks'});
 Object.assign(ui.de,{localReady:'Assistent mit lokalem Server verbunden.',localSetup:'Öffne für KI die lokale Desktop-Verknüpfung und richte beim ersten Start deinen OpenAI-Schlüssel ein.',readyTracks:'Fertige Lernpfade'});
+Object.assign(ui.ar,{desktopGuide:'فتح نسخة سطح المكتب',desktopSteps:'اضغط Win + D لإظهار سطح المكتب. افتح Configure Learning AI وأدخل مفتاح OpenAI API، ثم افتح Learning Dashboard AI بالنقر مرتين.',localOpen:'فتح النسخة المحلية',desktopNote:'إذا لم تفتح الصفحة، شغّل اختصار Learning Dashboard AI أولاً. تقدم النسخة المحلية محفوظ بشكل مستقل عن الموقع العام.'});
+Object.assign(ui.en,{desktopGuide:'Open the desktop version',desktopSteps:'Press Win + D to show the desktop. Open Configure Learning AI to enter your OpenAI API key, then double-click Learning Dashboard AI.',localOpen:'Open local version',desktopNote:'If the page does not open, run the Learning Dashboard AI shortcut first. Local progress is separate from the public site.'});
+Object.assign(ui.de,{desktopGuide:'Desktop-Version öffnen',desktopSteps:'Drücke Win + D für den Desktop. Öffne Configure Learning AI und gib deinen OpenAI-API-Schlüssel ein. Doppelklicke dann auf Learning Dashboard AI.',localOpen:'Lokale Version öffnen',desktopNote:'Starte zuerst die Verknüpfung Learning Dashboard AI, falls die Seite nicht öffnet. Der lokale Fortschritt wird getrennt gespeichert.'});
 let backend={ready:false,youtube:false},chatMessages=[],busy=false;
 async function discoverBackend(){
  if(!['127.0.0.1','localhost'].includes(location.hostname))return;
@@ -203,7 +216,10 @@ function brandingSettings(){
  return '<div class="panel"><h3>'+esc(T('name'))+'</h3><div class="settingrow"><label for="brandName">'+esc(T('name'))+'</label><input id="brandName" maxlength="60" value="'+esc(state.brandName||'')+'" placeholder="'+esc(T('brand'))+'"></div><div class="settingrow"><label for="logoFile">'+esc(T('logo'))+'</label><div><button id="chooseLogo">'+esc(T('upload'))+'</button> <button id="removeLogo">'+esc(T('removeLogo'))+'</button><input id="logoFile" type="file" accept="image/png,image/jpeg,image/webp" hidden></div></div></div>';
 }
 function apiSettings(){
- return '<div class="panel"><h3>'+esc(T('assistant'))+'</h3><p>'+esc(T(backend.ready?'localReady':'localSetup'))+'</p><p>'+esc(T('localContent'))+'</p></div>';
+ return '<div class="panel"><h3>'+esc(T('assistant'))+'</h3><p>'+esc(T(backend.ready?'localReady':'localSetup'))+'</p><p>'+esc(T('localContent'))+'</p></div>'+(!backend.ready?desktopGuide():'');
+}
+function desktopGuide(){
+ return '<div class="panel"><h3>'+esc(T('desktopGuide'))+'</h3><p>'+esc(T('desktopSteps'))+'</p><p>'+esc(T('desktopNote'))+'</p><div class="actions"><a class="localLink" href="http://127.0.0.1:8765/" target="_blank" rel="noopener">'+esc(T('localOpen'))+' ↗</a></div></div>';
 }
 function manageSettings(){
  const rows=Object.keys(tracks).map(id=>'<div class="row settingline"><span>'+esc(trackName(id))+'</span><div><button data-track-action="'+(isVisibleTrack(id)?'hide':'restore')+'" data-id="'+id+'">'+esc(T(isVisibleTrack(id)?'hide':'restore'))+'</button>'+(tracks[id].custom?' <button data-track-action="delete" data-id="'+id+'">'+esc(T('delete'))+'</button>':'')+'</div></div>').join('');
@@ -231,7 +247,7 @@ function addStarter(i){
  refreshRegistry();save();show(id);notice.textContent=T('created');
 }
 function chatView(){
- return head('assistant','aiHint')+'<div class="panel"><div id="chatLog" aria-live="polite">'+chatMessages.map(m=>'<div class="lesson"><b>'+esc(m.role==='user'?T('topic'):T('assistant'))+'</b><p class="chatText" dir="auto">'+esc(m.content)+'</p></div>').join('')+'</div><div class="controls"><textarea id="chatInput" rows="3" maxlength="12000" placeholder="'+esc(T('chatPlaceholder'))+'"></textarea></div><div class="actions"><button id="sendChat" class="primary" '+(busy?'disabled':'')+'>'+esc(T(busy?'thinking':'send'))+'</button><button id="newChat">'+esc(T('newChat'))+'</button></div></div>';
+ return head('assistant','aiHint')+(!backend.ready?desktopGuide():'')+'<div class="panel"><div id="chatLog" aria-live="polite">'+chatMessages.map(m=>'<div class="lesson"><b>'+esc(m.role==='user'?T('topic'):T('assistant'))+'</b><p class="chatText" dir="auto">'+esc(m.content)+'</p></div>').join('')+'</div><div class="controls"><textarea id="chatInput" rows="3" maxlength="12000" placeholder="'+esc(T('chatPlaceholder'))+'"></textarea></div><div class="actions"><button id="sendChat" class="primary" '+(busy?'disabled':'')+'>'+esc(T(busy?'thinking':'send'))+'</button><button id="newChat">'+esc(T('newChat'))+'</button></div></div>';
 }
 async function aiRequest(messages,json=false){
  if(!backend.ready)throw Error('key');
@@ -384,8 +400,20 @@ const paths={
 };
 const icon=id=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(paths[id]||paths.custom)+'"/></svg>';
 const trackName=id=>field(id+'.name',tracks[id]?.name);
+let navTarget='';
 function renderNav(){
- nav.innerHTML=['overview','settings','assistant','custom','today','week',...ids,'backup'].map(id=>'<button data-view="'+id+'" '+(id===view?'class="active" aria-current="page"':'')+'><span class="navicon">'+icon(id)+'</span>'+esc(tracks[id]?.custom?trackName(id):T(id))+'</button>').join('');
+ const opened=new Set([...nav.querySelectorAll('details[open]')].map(el=>el.dataset.navKey));
+ if(navTarget){opened.add(navTarget.split(':')[0]);opened.add(navTarget);navTarget=''}
+ const button=id=>'<button data-view="'+id+'" '+(id===view?'class="active" aria-current="page"':'')+'><span class="navicon">'+icon(id)+'</span>'+esc(T(id))+'</button>';
+ const track=id=>{
+  const groups=tracks[id].groups.map(([name,indices],n)=>{
+   const key=id+':'+n,items=indices.map(i=>tracks[id].items[i]).filter(x=>isVisibleTopic(id,n,x));
+   if(!items.length)return '';
+   return '<details class="navStage" data-nav-key="'+key+'" '+(opened.has(key)?'open':'')+'><summary>'+esc(T('stage'))+' '+(n+1)+' · '+esc(field(id+'.stage'+n,name))+'</summary><div class="navTopics">'+items.map(x=>'<button data-topic="'+x.id+'" data-track="'+id+'" '+(view===id?'':'')+'>'+esc(title(x))+'</button>').join('')+'</div></details>';
+  }).join('');
+  return '<details class="navTrack '+(view===id?'current':'')+'" data-nav-key="'+id+'" '+(opened.has(id)?'open':'')+'><summary><span class="navicon">'+icon(id)+'</span><span>'+esc(trackName(id))+'</span><span class="navArrow" aria-hidden="true"></span></summary><div class="navChildren">'+groups+'<button data-view="'+id+'">'+esc(T('open'))+'</button></div></details>';
+ };
+ nav.innerHTML=['overview','settings','assistant','custom','today','week'].map(button).join('')+ids.map(track).join('')+button('backup');
 }
 function progress(items){const done=items.filter(x=>state[x.id]===true).length;return {done,total:items.length,pct:items.length?Math.round(done/items.length*100):0}}
 function stats(){
@@ -496,6 +524,7 @@ function render(){
 }
 function show(v,scroll=true){
  if(!['overview','settings','assistant','custom','today','week','backup',...ids].includes(v))return;
+ if(ids.includes(v)&&!navTarget)navTarget=v;
  view=v;query='';filter='all';notice.textContent='';render();
  if(scroll)window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -503,7 +532,9 @@ document.addEventListener('click',e=>{
  const button=e.target.closest('button');if(!button)return;
  if(button.dataset.view){show(button.dataset.view);return}
  if(button.dataset.topic){
-  const id=button.dataset.topic;show(button.dataset.track,false);
+  const id=button.dataset.topic,track=button.dataset.track;
+  const n=tracks[track].groups.findIndex(([,indices])=>indices.some(i=>tracks[track].items[i].id===id));
+  navTarget=track+':'+n;show(track,false);
   const lessonEl=document.getElementById('lesson-'+id);
   if(lessonEl){lessonEl.closest('details.stage').open=true;lessonEl.open=true;lessonEl.scrollIntoView({block:'start',behavior:'smooth'})}
   return;
