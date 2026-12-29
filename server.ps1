@@ -8,6 +8,13 @@ function Get-SecretText($secret) {
 }
 $youtube = Get-SecretText $config.YouTube
 $configStamp = if (Test-Path -LiteralPath $configPath) { (Get-Item -LiteralPath $configPath).LastWriteTimeUtc.Ticks } else { 0 }
+$groqPath = Join-Path $env:LOCALAPPDATA 'LearningDashboard/groq.xml'
+function Read-GroqKey {
+    try {
+        if (Test-Path -LiteralPath $groqPath) { return Get-SecretText (Import-Clixml -LiteralPath $groqPath) }
+    } catch {}
+    return ''
+}
 $listener = New-Object System.Net.HttpListener
 $listener.Prefixes.Add("http://127.0.0.1:$Port/")
 $listener.Start()
@@ -24,12 +31,6 @@ function Send-Response($context, [int]$status, [string]$type, [string]$body) {
     $context.Response.Close()
 }
 $lastRequests = New-Object 'System.Collections.Generic.Queue[datetime]'
-function Test-LocalModel {
-    try {
-        $tags = Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/tags' -TimeoutSec 3
-        return [bool]($tags.models | Where-Object { $_.name -eq 'qwen3:4b' -and !$_.remote_model } | Select-Object -First 1)
-    } catch { return $false }
-}
 try {
     while ($listener.IsListening) {
         $context = $listener.GetContext()
@@ -54,7 +55,7 @@ try {
                 Send-Response $context 403 'text/plain' 'Forbidden'; continue
             }
             if ($req.HttpMethod -eq 'GET' -and $path -eq '/api/status') {
-                $body = @{ready = (Test-LocalModel); provider = 'ollama'; youtube = [bool]$youtube} | ConvertTo-Json -Compress
+                $body = @{ready = [bool](Read-GroqKey); provider = 'groq'; youtube = [bool]$youtube} | ConvertTo-Json -Compress
                 Send-Response $context 200 'application/json' $body; continue
             }
             if ($req.HttpMethod -ne 'POST' -or $req.ContentLength64 -lt 1 -or $req.ContentLength64 -gt 200000 -or $req.ContentType -notlike 'application/json*') {
@@ -63,7 +64,8 @@ try {
             $reader = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8)
             $data = $reader.ReadToEnd() | ConvertFrom-Json
             if ($path -eq '/api/ai') {
-                if (!(Test-LocalModel)) { Send-Response $context 503 'application/json' '{"error":"local_model_missing"}'; continue }
+                $groq = Read-GroqKey
+                if (!$groq) { Send-Response $context 503 'application/json' '{"error":"groq_key_missing"}'; continue }
                 while ($lastRequests.Count -gt 0 -and $lastRequests.Peek() -lt (Get-Date).AddMinutes(-1)) { $null = $lastRequests.Dequeue() }
                 if ($lastRequests.Count -ge 12) { Send-Response $context 429 'application/json' '{"error":"Rate limit"}'; continue }
                 if (!$data.messages -or $data.messages.Count -gt 60) { Send-Response $context 400 'application/json' '{"error":"Invalid messages"}'; continue }
@@ -72,12 +74,12 @@ try {
                     if ($m.role -notin @('system','user','assistant') -or $m.content -isnot [string] -or $m.content.Length -gt 50000) { throw 'Invalid message' }
                     $messages += @{role = $m.role; content = $m.content}
                 }
-                $payload = @{model = 'qwen3:4b'; messages = $messages; stream = $false; think = $false; options = @{num_ctx = 16384; num_predict = $(if ($data.json) { 12000 } else { 2500 })}}
-                if ($data.json) { $payload.format = 'json' }
+                $payload = @{model = 'openai/gpt-oss-20b'; messages = $messages; reasoning_effort = 'low'; max_tokens = $(if ($data.json) { 6000 } else { 1500 })}
+                if ($data.json) { $payload.response_format = @{type = 'json_object'} }
                 $lastRequests.Enqueue((Get-Date))
                 $json = $payload | ConvertTo-Json -Depth 12 -Compress
-                $result = Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/chat' -Method Post -ContentType 'application/json; charset=utf-8' -Body ([System.Text.Encoding]::UTF8.GetBytes($json)) -TimeoutSec 600
-                $answer = @{choices = @(@{message = @{content = $result.message.content}; finish_reason = $(if ($result.done_reason -eq 'length') { 'length' } else { 'stop' })})} | ConvertTo-Json -Depth 8 -Compress
+                $result = Invoke-RestMethod -Uri 'https://api.groq.com/openai/v1/chat/completions' -Method Post -Headers @{Authorization = "Bearer $groq"} -ContentType 'application/json; charset=utf-8' -Body ([System.Text.Encoding]::UTF8.GetBytes($json)) -TimeoutSec 180
+                $answer = @{choices = @(@{message = @{content = $result.choices[0].message.content}; finish_reason = $result.choices[0].finish_reason})} | ConvertTo-Json -Depth 8 -Compress
                 Send-Response $context 200 'application/json; charset=utf-8' $answer; continue
             }
             if ($path -eq '/api/playlists' -and $youtube) {
